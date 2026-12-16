@@ -2,6 +2,7 @@
 ### before imports
 ### stdlib OK
 ### pygame OK
+### intro cutscene OK
 ### data OK
 ### ui OK
 ### combat OK
@@ -31,10 +32,5 @@
 ### calling main()
 ### main() entered
 ### before start menu
-### has_save = True
+### has_save = False
 ### start menu created
-### start menu exited
-### entering main loop
-### signal spawn check: tier=1, existing=0
-### signal roll: 0.32 vs chance 0.3
-### unlucky, no signal

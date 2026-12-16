@@ -32,6 +32,9 @@ _log("### stdlib OK")
 import pygame
 _log("### pygame OK")
 
+from intro_cutscene import run_intro
+_log("### intro cutscene OK")
+
 from data import (FPS, FULLSCREEN, TITLE, DARK_SPACE, UI_TEXT, TIME_SCALES,
                   set_ui_scale, S,
                   DOCK_DISTANCE, GATE_DISTANCE,
@@ -638,10 +641,14 @@ def close_inventory():
     state.paused = False
 
 def open_prologue():
+    """Запуск новой процедурной кат-сцены перед началом игры."""
     global prologue_screen
-    prologue_screen = PrologueScreen(on_finish=close_prologue)
-    prologue_screen.open()
-    state.paused = True
+    prologue_screen = None
+    state.paused = False
+
+    if not run_intro(screen):
+        pygame.quit()
+        sys.exit()
 
 
 def close_prologue():

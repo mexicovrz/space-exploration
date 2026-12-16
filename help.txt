@@ -1,0 +1,217 @@
+SPACE EXPLORATION — what is in this directory
+=============================================
+
+This folder is the source of "Space Exploration", a 2D top-down space
+simulator for Android (pygame-ce + Buildozer). The entry point is main.py.
+Below is a description of every file/folder here.
+
+ROOT FOLDER
+-----------
+
+help.txt
+    This file: a guide to what each file and folder in this directory does.
+
+main.py
+    Game entry point (~2168 lines): pygame init, startup logging to
+    startup_log.txt, global state (paused/time_scale/notifications), galaxy
+    and sector setup, input handling, simulation, saving/loading, HUD/world
+    rendering and the main loop. Key pieces: Camera, GameState,
+    get_or_create_sector, convoy/signal functions, do_attack, start_jump/
+    finish_jump, _collect_state/save_now/load_from_save, handle_tap,
+    draw_world, draw_hud/draw_minimap, game_over and main(). Constants:
+    GALAXY_SEED = 12345, GALAXY_TOTAL = 20, jump cost 50 credits + 5 fuel,
+    260 procedural stars. Screens are opened in priority order (story,
+    repair, contracts, map, attack confirm, prologue, inventory, stations,
+    station). Taps prioritize signals, debris, quests, NPCs, stations, gates,
+    then movement; combat and convoy escorts are updated here. Run this file
+    to launch the game on a PC.
+
+screens.py
+    All modal screens and panels (~3850 lines): PlayerStationScreen (build
+    outposts, hub/modules, materials, script editor, ammo transfer),
+    StationScreen (shop buy/sell/shipyard/ammo, contracts, fuel/O2, ships and
+    convoy), RepairScreen, ActiveContractsScreen, StartMenuScreen,
+    GalaxyMapScreen (force-directed layout, visited sectors only), StoryScreen
+    (dialogues, objectives, rewards), ConfirmAttackScreen, InventoryScreen,
+    PrologueScreen (title artwork) and LoadMissileScreen (missiles/rail ammo/
+    mines). Helpers: set_story_screen_callback, format_time. Handles mouse
+    and touch events, scrolling and button rebuilding per page.
+
+ui.py
+    Shared UI primitives (69 lines): cached fonts via get_font(), translated
+    draw_text(), rounded draw_panel(), and the Button widget with
+    handle_event()/draw(). All sizes go through S() scaling from data.py;
+    buttons respond to mouse press/release and highlight while pressed.
+
+combat.py
+    Combat and effects. Hitscan fire and railgun projectiles (kinetic,
+    plasma, piercer, nuclear with splash + EMP), mines and missiles, plus
+    visual effects (HitFlash, RailBlast). Contains NPCShip and NPC AI:
+    pirates chase, patrols react to wanted players and fight pirates,
+    traders/couriers fly between stations. Also holds module-level lists
+    (effects, npc_registry, debris_list, signal_list, missile_list),
+    simulate_npc_combat(), drop_debris() loot tables and distress signals
+    (spawn_signal(), 300 s lifetime, scanner required via has_scanner()).
+
+ship.py
+    Central player-ship model. PartInstance/SystemSlot/ShipSystem/ShipSystems
+    implement 6 systems (engine, reactor, o2gen, hull, weapon, shield, plus
+    engine2), 3 slots each, part wear and HP, shield-first hull damage,
+    fuel/O2, inventory/cargo/scrap/valuables, contracts, missiles, railgun
+    ammo loading/firing, ship purchase/sale/activation, convoys and the
+    update loop. Starts with 50,000,000 credits and the "drifter" ship.
+    to_dict()/apply_dict() handle saves and legacy save formats.
+
+ships_data.py
+    Pure data: SPACESHIPS (16 ship definitions) and SHIPS_BY_ID lookup, used
+    by ship.py, world.py and shops. Each entry has id, name, price, cargo_max,
+    fuel_max, speed/accel/fuel multipliers, description and optional
+    module_slots/module_layout/starting_modules/fuel_tanker fields.
+    STARTING_SHIP_ID = "drifter"; range from the free drifter to the tanker,
+    arsenal (4 weapon slots), interceptor (fastest) and salvager (cargo 240).
+
+world.py
+    Sector entities and physics/drawing helpers. Classes: Station (with
+    contracts and serialization), Gate, Asteroid, QuestMarker, Sector, Ship
+    and ConvoyShip; helpers angle_to, angle_diff, turn_towards, bind_pygame
+    and make_test_sector (a fixed "Alpha" test sector). WORLD_SIZE = 4000;
+    the player Ship turns/accelerates/brakes toward a tap target and is
+    clamped to the sector bounds; ConvoyShip follows 100 units behind with
+    its own fire timer and damage.
+
+galaxy.py
+    Procedural galaxy generator. generate_galaxy(seed, total=20) builds a
+    connected sector graph (adjacency dict), generate_sector(index, name,
+    seed, neighbors) builds a world.Sector from it. Names come from
+    STATION_NAMES/SECTOR_NAMES; sectors get 2-4 stations, 4 corner gates,
+    20-45 asteroids, NPCs (pirates/patrol/traders/couriers) and a quest
+    marker in sector Beta. Uses random.Random(seed + index*1000) for
+    reproducible layouts.
+
+data.py
+    Central static configuration: window/UI settings, colors, balance tuning,
+    item/economy tables, NPC definitions and 20 prologue pages. Functions
+    set_ui_scale(), S() and clamp(); lookup maps PARTS_BY_ID, SLOT_COMPATIBLE,
+    AMMO_BY_ID, CARGO_BY_ID, SCRAP_BY_ID and VALUABLES_BY_ID. Contains
+    PARTS_DEF (39 part definitions), WEAPON_QUIRKS, AMMO_DEF, RAIL_AMMO_DEF,
+    RAILGUN_AMMO (kinetic/plasma/piercer/nuclear), CARGO_DEF, NPC_TYPES,
+    SYSTEM_SLOTS/SYSTEM_NAMES and PROLOGUE_PAGES.
+
+localization.py
+    Russian/English localization for UI labels, item names, dialogues and
+    prologue text. API: get_language(), set_language(), toggle_language(),
+    translate(). ~545 tab-separated translation pairs; placeholder-aware
+    patterns protect tokens like {target_station}, literal replacements run
+    longest-first, and \\n in source text becomes a real newline.
+
+quests_data.py
+    Pure data for the four-quest story chain in STORY_QUESTS: hana_1 ->
+    gustav_1 -> lina_1 -> final_arrival. Each quest has id, title, giver and
+    location, requires, intro/end dialogue, objective (deliver/visit/arrive),
+    rewards and next quest. Dialogue supports sector/station placeholders.
+
+story.py
+    Runtime quest engine used by ship.py and the story UI. ActiveQuest tracks
+    state/objective/visited_target/cargo_given; StoryManager handles
+    availability gating, starting quests, checking objectives, paying rewards
+    (money + optional part) and to_dict()/apply_dict() persistence. Delivery
+    quest cargo and turn-in are handled by main.py/screens.py.
+
+contracts.py
+    Procedural cargo-delivery contracts. Contract class plus
+    make_contract(), generate_contracts_for_station(), take_contract(),
+    complete_contract(), station_distance() and save conversion helpers.
+    Rewards scale with distance; 50% are urgent (x1.5 pay, deadline, x0.5
+    late pay); taking enforces CONTRACT_MAX_ACTIVE. Station references are
+    serialized as (sector, station) indices and rebuilt on load.
+
+save.py
+    Minimal JSON save helper: SAVE_DIR/SAVE_FILE point to saves/save.json.
+    Functions ensure_dir(), save_game(state_dict), load_game(), has_save() and
+    delete_save(); writes UTF-8 JSON with indent=2 and swallows errors into
+    False/None results.
+
+station.py
+    Player-station simulation. ModuleDefinition (frozen dataclass), Station
+    and StationNetwork manage construction queues (hub/modules/ships),
+    resources/materials, power allocation by priority, production recipes,
+    freighters, scripts and persistence with offline catch-up. Key data:
+    HUB_COST, MATERIALS, 16 MODULES, freighter costs/capacity/speed/jump
+    times and _RAIL_AMMO_ALIASES. advance() fires tick/low_energy/
+    project_complete/ship_complete events; produce_railgun_ammo() runs the
+    forge recipe; from_dict() sanitizes saved stations and queues.
+
+station_script.py
+    Sandboxed Python-like interpreter for station scripts (no eval/exec).
+    run_station_script(source, api, output, instruction_limit, event,
+    automatic) supports variables, expressions, list/tuple/dict literals,
+    indexing, if/else, for range/literal loops, f-strings and safe builtins.
+    Calls are limited to station.*, freighter.*, player.* APIs plus legacy
+    aliases; top-level "on <event>:" blocks become event handlers. Enforces
+    5000 chars, 2000 instructions, 100-step loops, bounded containers/values;
+    errors raise StationScriptError.
+
+station_script_docs.py
+    In-game Russian and English reference text (DOC_LINES, DOC_LINES_EN)
+    for the station script language: syntax, events, commands, module IDs,
+    costs, production rates, freighter rules, ammo aliases and limits. Some
+    Russian lines are stale (e.g. dict indexing is actually supported).
+
+README.md
+    Project documentation in Russian: game description, mechanics, how to
+    install/update the Android APK, controls and tips for playing.
+
+buildozer.spec
+    Buildozer configuration for Android: app name/package/version 0.2.0,
+    Python 3.14.2 + pygame-ce 2.5.8 requirements, local p4a recipes,
+    landscape fullscreen, API levels, storage permissions, included file types.
+
+startup_log.txt
+    Runtime diagnostic log from a launch of main.py (imports, pygame init,
+    display setup, save detection and entering the main loop). Ignored by git.
+
+.gitignore
+    Git ignore rules: saves and *.json, log files, Python bytecode caches
+    (__pycache__, *.pyc/*.pyo) and IDE folders.
+
+FOLDERS
+-------
+
+.github/workflows/build-apk.yml
+    GitHub Actions CI: installs dependencies, builds a debug APK with
+    Buildozer on push/dispatch, uploads it as an artifact and publishes a
+    prerelease; uploads the full build log on failure.
+
+p4a-recipes/pygame-ce/__init__.py
+    Custom python-for-android recipe for pygame-ce 2.5.8. Forces the
+    setuptools build backend and generates an Android SDL2 "Setup" file so
+    pygame links against p4a's SDL libraries instead of using Meson.
+
+images/prologue/
+    Prologue/title artwork shown in the game: 01_title.jpeg, 02_gate.jpeg,
+    03_ancients.jpeg, 04_concord.jpeg and 05_key.jpg.
+
+saves/save.json
+    Current game save (JSON): version, galaxy seed/sector, game time, ship
+    position, money, ship systems, inventory, stations, quests, etc.
+
+tests/
+    Unit tests (unittest, run with: python -m unittest discover -s tests):
+      check_pygame_packaging.py — verifies the p4a recipe and pip metadata
+        generation without an Android SDK.
+      test_railgun.py — railgun data, ammo loading/saving, nuclear splash/EMP,
+        piercing shots, forge production and ammo-related scripts.
+      test_station.py — hub/module queues, power priorities, production,
+        offline construction, freighter travel and event scripts.
+      test_station_localization.py — English translation of station UI/markers.
+      test_station_materials.py — material cargo weights and persistence.
+      test_station_script.py — script interpreter safety, variables, loops,
+        events and allowed APIs.
+
+__pycache__/
+    Automatically generated compiled Python bytecode (.pyc) for Python 3.13
+    and 3.14; can be deleted, not source code.
+
+.git/
+    Git repository metadata: commit history, branches, configuration and
+    staging area. Not part of the game itself.
