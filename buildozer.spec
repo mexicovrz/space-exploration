@@ -20,6 +20,8 @@ android.minapi = 24
 # Версия, которую рекомендует текущий python-for-android.
 # r25b на Ubuntu 24 (раннер GitHub) ломает clang.
 android.ndk = 28c
+# Фиксируем build-tools, чтобы buildozer не искал aidl в неподходящей/неустановленной версии.
+android.build_tools_version = 33.0.2
 android.accept_sdk_license = True
 
 # Разрешения (для сохранения сейвов)
