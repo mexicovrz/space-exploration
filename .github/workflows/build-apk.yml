@@ -35,7 +35,12 @@ jobs:
       - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip
-          pip install buildozer "cython<3.0"
+          # Buildozer 1.6.0 requests build-tools;38.0.0rc1. That id is the
+          # packaging form of 38.0.0-rc1 and is not a real SDK package, so
+          # aidl is never installed. Pin this release and apply the stable
+          # build-tools workaround (kivy/buildozer#2067).
+          pip install "buildozer==1.6.0" "cython<3.0"
+          python .github/scripts/patch_buildozer_build_tools.py
 
       - name: Cache Buildozer global directory
         uses: actions/cache@v4
